@@ -1,0 +1,26 @@
+# El repositorio es público: tus notas y respaldos nunca van aquí.
+# Los respaldos se descargan en tu celular o computador (carpeta Descargas), no en esta carpeta.
+# Si alguna vez copias uno aquí por error, estas reglas impiden que git lo suba.
+*.json
+*respaldo*
+*backup*
+*.txt
+*.csv
+*.xlsx
+*.xls
+*.ods
+notas/
+datos/
+
+# Claves y variables locales
+.env
+.env.*
+
+# Capturas y dependencias de las pruebas locales
+tests/capturas/
+node_modules/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

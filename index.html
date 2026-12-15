@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NoteFast</title>
+  <meta name="theme-color" id="meta-tema" content="#C3C8CE">
+  <script>
+    // Aplica el tema guardado en este dispositivo antes de pintar la página (evita parpadeo)
+    (function () {
+      var t = "claro";
+      try { if (localStorage.getItem("notefast-tema") === "oscuro") t = "oscuro"; } catch (e) {}
+      document.documentElement.dataset.tema = t;
+      if (t === "oscuro") document.getElementById("meta-tema").content = "#0F380F";
+    })();
+  </script>
+  <meta name="description" content="Notas rápidas, en el celular y en el computador.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NoteFast">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="cabecera">
+    <button id="btn-menu" type="button" class="icono-btn" aria-label="Menú" aria-expanded="false" hidden>☰</button>
+    <h1 id="titulo-app" title="Ver todas las notas">NoteFast</h1>
+    <button id="btn-nueva" type="button" class="icono-btn" aria-label="Nueva nota" title="Nueva nota" hidden>+</button>
+  </header>
+
+  <section id="pantalla-cargando" class="centrado"><p>Cargando…</p></section>
+
+  <section id="pantalla-sin-config" class="centrado" hidden>
+    <div class="ventana aviso-ventana">
+      <div class="barra-titulo"><span>Falta configurar Firebase</span></div>
+      <div class="ventana-cuerpo">
+        <p>Edita <code>firebase-config.js</code> con los valores de tu proyecto. Los pasos están en <code>GUIA-CONFIGURACION.md</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pantalla-login" class="centrado" hidden>
+    <div class="ventana aviso-ventana">
+      <div class="barra-titulo"><span>Bienvenido a NoteFast</span></div>
+      <div class="ventana-cuerpo">
+        <p>Inicia sesión para ver tus notas.</p>
+        <button id="btn-login" type="button" class="primario">Entrar con Google</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="pantalla-app" class="layout" hidden>
+    <div id="fondo-barra" class="fondo" hidden></div>
+    <aside id="barra" class="barra ventana" aria-label="Menú">
+      <div class="barra-titulo"><span>Menú</span></div>
+      <nav class="ventana-cuerpo barra-cuerpo">
+        <button type="button" class="nav-item" data-filtro="todas">
+          <span class="nombre">Todas las notas</span><span class="conteo" id="conteo-todas"></span>
+        </button>
+
+        <div class="nav-seccion">Categorías</div>
+        <div id="nav-categorias"></div>
+        <button type="button" id="btn-crear-cat" class="nav-item nav-accion">+ Crear categoría</button>
+
+        <hr class="separador">
+        <button type="button" class="nav-item" data-filtro="papelera">
+          <span class="nombre">Papelera</span><span class="conteo" id="conteo-papelera"></span>
+        </button>
+
+        <hr class="separador">
+        <div class="nav-seccion">Ajustes</div>
+        <div class="fila-config">
+          <span>Modo oscuro</span>
+          <button type="button" id="switch-tema" class="switch" role="switch" aria-checked="false" aria-label="Modo oscuro"><span class="switch-bola"></span></button>
+        </div>
+        <div class="fila-config columna">
+          <button type="button" id="btn-respaldo">Descargar respaldo</button>
+          <span id="texto-respaldo" class="muted pequeno-txt"></span>
+        </div>
+        <div class="fila-config columna">
+          <span id="usuario" class="muted pequeno-txt"></span>
+          <button type="button" id="btn-salir">Cerrar sesión</button>
+        </div>
+      </nav>
+    </aside>
+
+    <main id="principal">
+      <section id="bloque-captura" class="ventana captura" aria-label="Nueva nota">
+        <div class="anillado"></div>
+        <textarea id="captura" class="renglones" rows="3" placeholder="Escribe una nota…" aria-label="Nueva nota"></textarea>
+        <div class="fila-acciones">
+          <button type="button" id="captura-cat" class="chip"></button>
+          <span id="captura-estado" class="estado"></span>
+          <button type="button" id="captura-listo" class="primario">Listo</button>
+        </div>
+      </section>
+
+      <div class="fila-buscar">
+        <input id="buscar" type="search" placeholder="Buscar" aria-label="Buscar notas" autocomplete="off">
+      </div>
+
+      <h2 id="titulo-vista">Todas las notas</h2>
+      <p id="info-papelera" class="muted" hidden>Lo que está aquí se puede restaurar. Nada se borra de forma definitiva.</p>
+      <div id="papelera-cats"></div>
+      <div id="lista"></div>
+    </main>
+  </div>
+
+  <!-- Editor de una nota: pantalla completa en el celular, ventana centrada en el computador -->
+  <div id="editor" class="editor" hidden>
+    <div class="ventana editor-ventana" role="dialog" aria-modal="true" aria-labelledby="editor-titulo">
+      <div class="barra-titulo editor-barra">
+        <button type="button" id="editor-cerrar" class="barra-btn" aria-label="Volver a la lista">←</button>
+        <span id="editor-titulo">Nota</span>
+        <button type="button" id="editor-menu" class="barra-btn" aria-label="Opciones de la nota">⋮</button>
+      </div>
+      <div class="ventana-cuerpo editor-cuerpo">
+        <div class="fila-acciones">
+          <button type="button" id="editor-cat" class="chip"></button>
+          <span id="editor-estado" class="estado"></span>
+        </div>
+        <div class="anillado"></div>
+        <textarea id="editor-texto" class="renglones" aria-label="Texto de la nota"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú flotante único (categorías y opciones). Solo uno abierto a la vez. -->
+  <div id="menu-flotante" class="menu-flotante ventana" hidden></div>
+
+  <dialog id="dlg-categoria" class="ventana">
+    <div class="barra-titulo"><span id="dlg-cat-titulo">Nueva categoría</span></div>
+    <form method="dialog" class="ventana-cuerpo" id="form-categoria">
+      <label for="cat-nombre">Nombre</label>
+      <input id="cat-nombre" maxlength="30" autocomplete="off" required>
+      <span>Color</span>
+      <div id="cat-colores" class="colores"></div>
+      <div class="dlg-acciones">
+        <button type="button" id="cat-cancelar">Cancelar</button>
+        <button type="submit" id="cat-ok" class="primario">Crear</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirmar" class="ventana">
+    <div class="barra-titulo"><span>Confirmar</span></div>
+    <div class="ventana-cuerpo">
+      <p id="confirmar-texto"></p>
+      <div class="dlg-acciones">
+        <button type="button" id="confirmar-cancelar">Cancelar</button>
+        <button type="button" id="confirmar-ok" class="primario">Aceptar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="aviso" class="aviso ventana" role="status" hidden>
+    <span id="aviso-texto"></span>
+    <button type="button" id="aviso-deshacer" hidden>Deshacer</button>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
